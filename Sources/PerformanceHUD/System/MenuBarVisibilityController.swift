@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import Combine
 
 /// The four states of System Settings › Desktop & Dock › "Automatically hide
@@ -83,6 +83,25 @@ final class MenuBarVisibilityController: ObservableObject {
 
     func toggle() {
         setHidesInFullScreen(!hidesInFullScreen)
+    }
+
+    /// On macOS 27 the menu bar is drawn by `MenuBarAgent`, which decides per
+    /// Space whether to hide it. It can get stuck believing a menu is still
+    /// open: every full-screen Space then logs `reveal blocked: menuTracking`
+    /// and the bar never slides away, whatever the setting says. Nothing short
+    /// of restarting the agent clears that, and launchd relaunches it at once
+    /// (`KeepAlive`), so a reset only costs a second of blank menu bar.
+    static let menuBarAgentID = "com.apple.MenuBarAgent"
+
+    /// True on systems where the menu bar is drawn by `MenuBarAgent`.
+    var canResetMenuBar: Bool {
+        !NSRunningApplication.runningApplications(withBundleIdentifier: Self.menuBarAgentID).isEmpty
+    }
+
+    func resetMenuBar() {
+        for agent in NSRunningApplication.runningApplications(withBundleIdentifier: Self.menuBarAgentID) {
+            kill(agent.processIdentifier, SIGTERM)
+        }
     }
 
     private func setGlobal(_ key: CFString, _ value: CFBoolean) {

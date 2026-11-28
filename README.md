@@ -143,6 +143,15 @@ capped at `frame.height - 39` either way, and each Space carries its own
 the two states apart. Confirmed by eye instead — toggle on, full-screen a
 window, the bar goes. macOS 26.5.2, M-series MacBook Pro with notch.
 
+On macOS 27 the bar is drawn by `MenuBarAgent`, which picks up the setting live,
+even for full-screen windows that are already open. It can, though, get stuck
+thinking a menu is still open: every full-screen Space then logs
+`reveal blocked: menuTracking` (see `log show --predicate 'process == "MenuBarAgent"'`)
+and the bar never hides, whatever the setting says. Only restarting the agent
+clears it. Launchd relaunches it straight away (`KeepAlive`), so the panel's
+**Reset menu bar** link (shown while the toggle is on) just sends it `SIGTERM`.
+Seen on macOS 27.2.1, where the agent had been running for ten days.
+
 ## Fan control
 
 Out of scope by design — **Macs Fan Control** (which you already use) owns fan

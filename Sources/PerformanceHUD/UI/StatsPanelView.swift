@@ -672,9 +672,21 @@ struct StatsPanelView: View {
             // System Settings may have changed it since the panel last opened.
             .onAppear { menuBarVisibility.refresh() }
 
-            Text("Applies the next time a window enters full screen.")
+            Text("Applies to full-screen windows straight away.")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+
+            if menuBarVisibility.hidesInFullScreen && menuBarVisibility.canResetMenuBar {
+                HStack(spacing: 4) {
+                    Text("Still showing?")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Button("Reset menu bar") { menuBarVisibility.resetMenuBar() }
+                        .buttonStyle(.link)
+                        .font(.caption2)
+                        .help("Restarts macOS's MenuBarAgent, which can get stuck keeping the bar visible in full screen")
+                }
+            }
         }
     }
 
